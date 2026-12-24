@@ -24,7 +24,7 @@ function searchMessage() {
   if (state.problem === 'broken') {
     return ['Something is missing', 'Part of VHS Recorder could not start. Please install VHS Recorder again.'];
   }
-  if (state.blocked.camera) {
+  if (state.problem === 'busy' && state.blocked.camera) {
     return ['Windows is blocking the stick', 'Windows treats the USB stick like a camera. In the settings page, turn on “Let desktop apps access your camera”.'];
   }
   if (state.problem === 'busy') {
@@ -41,7 +41,7 @@ function warning() {
   if (state.badFolder) {
     return ['Tapes can’t be saved in the chosen folder.', 'Choose another folder', window.vhs.chooseFolder];
   }
-  if (state.blocked.microphone) {
+  if (state.blocked.microphone && Date.now() - quietSince > 3000) {
     return ['Windows is blocking the sound. Turn on “Let desktop apps access your microphone”.', 'Open Windows settings', () => window.vhs.openPrivacy('microphone')];
   }
   if (!state.hasSound) {
@@ -80,8 +80,8 @@ function render() {
   const [title, text] = searchMessage();
   $('search-title').textContent = title;
   $('search-text').textContent = text;
-  show('search-fix', state.blocked.camera);
-  show('search-steps', !state.problem && !state.blocked.camera);
+  show('search-fix', state.problem === 'busy' && state.blocked.camera);
+  show('search-steps', !state.problem);
 
   const recording = phase === 'recording';
   $('record-title').textContent = { ready: 'Ready to record', starting: 'Getting ready…', recording: 'Recording' }[phase] || '';

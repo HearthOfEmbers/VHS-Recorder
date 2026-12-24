@@ -10,7 +10,7 @@ const { inspect } = require('../support/video');
 
 describe('the app', { concurrency: 3 }, () => {
 test('records two tapes from start to finish', async (t) => {
-  const { folder, page, problems } = await openApp(t, { fake: { appearsAfter: 3 } });
+  const { folder, page, problems } = await openApp(t, { fake: { appearsAfter: 10 } });
   await page.getByRole('heading', { name: 'Plug in the USB stick' }).waitFor();
   await page.getByRole('heading', { name: 'Ready to record' }).waitFor();
 

@@ -9,6 +9,8 @@ const { Settings } = require('./settings');
 const { StickFinder } = require('./stick-finder');
 
 const WINDOWS = process.platform === 'win32';
+// A pretend VCR for development. See test/support/fake-stick.js.
+const fake = !app.isPackaged && process.env.VHS_FAKE ? JSON.parse(process.env.VHS_FAKE) : null;
 
 let window = null;
 let recorder = null;
@@ -34,7 +36,7 @@ function send(channel, ...values) {
 // Windows treats the stick as a camera and a microphone, and its privacy
 // settings can block either one for every desktop app.
 function blockedByWindows() {
-  if (!WINDOWS) return { camera: false, microphone: false };
+  if (!WINDOWS || fake) return { camera: false, microphone: false };
   const denied = (kind) => systemPreferences.getMediaAccessStatus(kind) === 'denied';
   return { camera: denied('camera'), microphone: denied('microphone') };
 }
@@ -51,14 +53,10 @@ function screenState() {
 function createRecorder() {
   const ffmpeg = ffmpegPath();
   finder = new StickFinder(ffmpeg);
-  let find = (values) => finder.find(values);
-  let timings;
-  if (!app.isPackaged && process.env.VHS_FAKE) {
-    const fake = JSON.parse(process.env.VHS_FAKE);
-    find = require('../../test/support/fake-stick').fakeFinder(fake);
-    timings = fake.timings;
-  }
-  recorder = new Recorder({ ffmpeg, find, decodePicture, settings: settings.values, timings });
+  const find = fake
+    ? require('../../test/support/fake-stick').fakeFinder(fake)
+    : (values) => finder.find(values);
+  recorder = new Recorder({ ffmpeg, find, decodePicture, settings: settings.values, timings: fake?.timings });
 
   let awake = null;
   recorder.on('state', (state) => {
