@@ -1,0 +1,57 @@
+{
+  "name": "vhs-recorder",
+  "productName": "VHS Recorder",
+  "version": "1.0.0",
+  "description": "Turns VHS tapes into video files with an RCA to USB capture stick",
+  "author": "HearthOfEmbers",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HearthOfEmbers/VHS-Recorder.git"
+  },
+  "main": "src/main/main.js",
+  "scripts": {
+    "ffmpeg": "node scripts/get-ffmpeg.js",
+    "start": "electron .",
+    "start:fake": "node scripts/start-fake.js",
+    "test": "node --test \"test/unit/*.test.js\"",
+    "test:engine": "node --test \"test/engine/*.test.js\"",
+    "test:app": "node --test \"test/app/*.test.js\"",
+    "test:installed": "node --test \"test/installed/*.test.js\"",
+    "dist": "npm run ffmpeg -- win32-x64 && electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.hearthofembers.vhsrecorder",
+    "productName": "VHS Recorder",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/win32-x64",
+        "to": "ffmpeg"
+      }
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "VHS Recorder",
+      "artifactName": "VHS-Recorder-Setup.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

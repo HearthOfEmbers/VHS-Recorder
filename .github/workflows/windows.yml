@@ -1,0 +1,114 @@
+name: Windows app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ffmpeg
+      - run: npm test
+      - run: npm run test:engine
+      - run: npm run test:app
+
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the installer
+        run: npm run dist
+
+      - name: Install the app the way a person would
+        shell: pwsh
+        run: |
+          Start-Process -Wait "dist\VHS-Recorder-Setup.exe" -ArgumentList "/S"
+          $app = "$env:LOCALAPPDATA\Programs\vhs-recorder\VHS Recorder.exe"
+          if (-not (Test-Path $app)) { throw "The app was not installed at $app" }
+          "VHS_INSTALLED_APP=$app" >> $env:GITHUB_ENV
+
+      # This program films the screen and shows up as a DirectShow video device,
+      # which is also how Windows shows a capture stick to ffmpeg.
+      - name: Add a pretend video device
+        shell: pwsh
+        run: |
+          $url = "https://github.com/rdp/screen-capture-recorder-to-video-windows-free/releases/download/v0.13.3/Setup.Screen.Capturer.Recorder.v0.13.3.exe"
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\recorder.exe"
+          $hash = (Get-FileHash "$env:RUNNER_TEMP\recorder.exe").Hash
+          if ($hash -ne "263E1BFDFC057BEFF5553FE6398FF0C578F95F33469175A924D8395DC03D85AE") { throw "Unexpected download: $hash" }
+          Start-Process -Wait "$env:RUNNER_TEMP\recorder.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+
+      - name: Add a pretend sound device
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          Start-Service audiosrv
+          choco install vb-cable -y --no-progress
+          $driver = "$env:ChocolateyInstall\lib\vb-cable\tools"
+          # Trust the driver's signature, so Windows doesn't stop to ask.
+          foreach ($catalog in Get-ChildItem "$driver\*.cat") {
+            $signer = (Get-AuthenticodeSignature $catalog).SignerCertificate
+            if (-not $signer) { continue }
+            $store = [System.Security.Cryptography.X509Certificates.X509Store]::new("TrustedPublisher", "LocalMachine")
+            $store.Open("ReadWrite"); $store.Add($signer); $store.Close()
+          }
+          Start-Process "$driver\VBCABLE_Setup_x64.exe" -ArgumentList "-i", "-h" -WorkingDirectory $driver
+          Start-Sleep 25
+
+      # Ordinary Windows computers allow this. GitHub's machines don't.
+      - name: Let desktop apps use the camera and microphone
+        shell: pwsh
+        run: |
+          foreach ($hive in "HKLM", "HKCU") {
+            foreach ($device in "webcam", "microphone") {
+              foreach ($scope in "", "\NonPackaged") {
+                $key = "${hive}:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$device$scope"
+                New-Item -Path $key -Force | Out-Null
+                Set-ItemProperty -Path $key -Name Value -Value Allow
+              }
+            }
+          }
+
+      - name: List what Windows sees
+        shell: pwsh
+        run: |
+          $ffmpeg = "vendor\win32-x64\ffmpeg.exe"
+          $devices = (& $ffmpeg -hide_banner -list_devices true -f dshow -i dummy 2>&1 | Out-String)
+          $devices
+          & $ffmpeg -hide_banner -list_options true -f dshow -i "video=screen-capture-recorder" 2>&1 | Select-Object -First 12
+          if ($devices -match '"(CABLE Output[^"]*)"') { "VHS_SOUND=$($Matches[1])" >> $env:GITHUB_ENV }
+          exit 0
+
+      - name: Record from the pretend devices with the installed app
+        env:
+          VHS_CAMERA: screen-capture-recorder
+        run: npm run test:installed
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: VHS-Recorder-Setup
+          path: dist/VHS-Recorder-Setup.exe
+          if-no-files-found: error

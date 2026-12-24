@@ -1,0 +1,10 @@
+VHS Recorder includes an unmodified copy of ffmpeg, which runs as a separate
+program to do the recording.
+
+ffmpeg is free software, licensed under the GNU General Public License,
+version 3 or later: https://www.gnu.org/licenses/gpl-3.0.html
+
+This copy is version 9.0.2, taken from the imageio-ffmpeg 0.8.2 package:
+https://pypi.org/project/imageio-ffmpeg/0.8.2/
+Source code: https://ffmpeg.org/download.html
+Full build details: run "ffmpeg.exe -buildconf" in this folder.
