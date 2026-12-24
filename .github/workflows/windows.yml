@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  test:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -29,6 +29,16 @@ jobs:
       - run: npm run test:engine
       - run: npm run test:app
 
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Build the installer
         run: npm run dist
 
@@ -48,6 +58,9 @@ jobs:
           choco install obs-studio -y --no-progress
           $module = "$env:ProgramFiles\obs-studio\data\obs-plugins\win-dshow\obs-virtualcam-module64.dll"
           Start-Process -Wait regsvr32 -ArgumentList "/s", "`"$module`""
+          & "vendor\win32-x64\ffmpeg.exe" -hide_banner -list_devices true -f dshow -i dummy
+          & "vendor\win32-x64\ffmpeg.exe" -hide_banner -list_options true -f dshow -i "video=OBS Virtual Camera"
+          exit 0
 
       - name: Record from the virtual camera with the installed app
         run: npm run test:installed

@@ -15,17 +15,20 @@ test('the installed app records from a Windows camera device', async (t) => {
     settings: { videoName: process.env.VHS_CAMERA || 'OBS Virtual Camera', audioName: process.env.VHS_SOUND || null },
   });
 
-  // Whatever happens next, show what the app saw.
-  t.after(async () => {
-    const desktop = await app.evaluate(({ app: electron }) => electron.getPath('desktop')).catch(() => null);
-    if (desktop) console.log(await fs.readFile(path.join(desktop, 'VHS Recorder report.txt'), 'utf8').catch(String));
-  });
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Save a problem report' }).click();
   await page.getByText('Saved on the desktop').waitFor();
   await page.getByRole('button', { name: 'Done' }).click();
+  const desktop = await app.evaluate(({ app: electron }) => electron.getPath('desktop'));
+  const report = () => fs.readFile(path.join(desktop, 'VHS Recorder report.txt'), 'utf8');
+  assert.match(await report(), /OBS Virtual Camera/);
 
-  await page.getByRole('heading', { name: 'Ready to record' }).waitFor({ timeout: 60000 });
+  await page.getByRole('heading', { name: 'Ready to record' }).waitFor({ timeout: 60000 }).catch(async (error) => {
+    // Show what the app saw, since nobody can look at the screen.
+    await page.evaluate(() => window.vhs.report());
+    console.log(await page.locator('body').innerText(), await report());
+    throw error;
+  });
   await page.getByLabel('What’s on this tape?').fill('Windows test');
   await page.getByRole('button', { name: 'Start recording' }).click();
   await page.getByText('0:00:08').waitFor({ timeout: 60000 });
