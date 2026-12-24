@@ -9,7 +9,7 @@ const ENDINGS = {
   snow: "nullsrc=s=720x480:r=30000/1001,geq=lum='random(1)*255':cb=128:cr=128",
 };
 
-function fakeFinder({ play = 3600, then = 'blue', scene = 'testsrc2=s=720x480:r=30000/1001', unplugAfter, appearsAfter = 0, sound = true } = {}) {
+function fakeFinder({ play = 3600, then = 'blue', scene = 'testsrc2=s=720x480:r=30000/1001', unplugAfter, appearsAfter = 0, maybe = [], sound = true } = {}) {
   const startedAt = Date.now();
   const graph = [
     `${scene},setpts=PTS-STARTPTS,trim=duration=${play},format=yuv420p,setsar=1[playing]`,
@@ -21,7 +21,7 @@ function fakeFinder({ play = 3600, then = 'blue', scene = 'testsrc2=s=720x480:r=
   ].join(';');
   const args = ['-re', ...(unplugAfter ? ['-t', String(unplugAfter)] : []), '-f', 'lavfi', '-i', graph];
   return async () => {
-    if (Date.now() - startedAt < appearsAfter * 1000) return null;
+    if (Date.now() - startedAt < appearsAfter * 1000) return { video: null, devices: { video: [], audio: [] }, maybe };
     return {
       video: { name: 'AV TO USB2.0', id: null },
       audio: sound ? { name: 'Digital Audio Interface (AV TO USB2.0)', id: null } : null,

@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { parseDeviceList, parseVideoOptions, pickAudio, pickFormat, pickFrameRate, pickInput, pickVideo, vendorOf } = require('../../src/main/devices');
+const { parseDeviceList, parseVideoOptions, pickAudio, pickFormat, pickFrameRate, pickInput, pickVideo, possibleSticks, vendorOf } = require('../../src/main/devices');
 const { stickSources } = require('../../src/main/ffmpeg-args');
 
 const LAPTOP_WITH_STICK = String.raw`
@@ -44,6 +44,12 @@ test('never uses a webcam or a laptop microphone by itself', () => {
   assert.equal(pickVideo(devices, null), null);
   devices.audio.pop();
   assert.equal(pickAudio(devices, { name: 'AV TO USB2.0' }, null), null);
+});
+
+test('offers devices with unusual names instead of guessing', () => {
+  const devices = { video: [{ name: 'HP TrueVision HD' }, { name: 'Integrated Webcam' }], audio: [] };
+  assert.equal(pickVideo(devices, null), null);
+  assert.deepEqual(possibleSticks(devices), ['HP TrueVision HD']);
 });
 
 test('uses the devices chosen in Settings', () => {

@@ -71,15 +71,16 @@ function looksLikeStick(device) {
   return STICK_NAMES.test(device.name);
 }
 
-// The person's own choice in Settings wins, then anything that is recognisably
-// a capture stick. A lone unknown device that isn't a webcam is worth a try.
+// The person's own choice wins, then anything recognisably a capture stick.
 function pickVideo(devices, preferredName) {
-  const preferred = devices.video.find((device) => device.name === preferredName);
-  if (preferred) return preferred;
-  const stick = devices.video.find(looksLikeStick);
-  if (stick) return stick;
-  const unknown = devices.video.filter((device) => !NOT_STICK_NAMES.test(device.name));
-  return unknown.length === 1 ? unknown[0] : null;
+  return devices.video.find((device) => device.name === preferredName)
+    || devices.video.find(looksLikeStick)
+    || null;
+}
+
+// Devices that might be a stick with an unusual name, for the person to judge.
+function possibleSticks(devices) {
+  return devices.video.map((device) => device.name).filter((name) => !NOT_STICK_NAMES.test(name));
 }
 
 // Only ever picks a sound device that clearly belongs to the stick. Guessing
@@ -125,5 +126,6 @@ module.exports = {
   pickFrameRate,
   pickInput,
   pickVideo,
+  possibleSticks,
   vendorOf,
 };

@@ -3,6 +3,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { setTimeout: sleep } = require('node:timers/promises');
 
 const UNFINISHED = '.recording.mp4';
 
@@ -38,10 +39,24 @@ async function newRecordingPath(folder) {
   return freePath(folder, defaultName(), UNFINISHED);
 }
 
+// Gives a finished recording its proper name. An antivirus program can hold on
+// to a new file for a moment, so try a few times. If that never works the tape
+// is still there under its temporary name.
 async function finishRecording(file, name) {
-  const target = await freePath(path.dirname(file), safeName(name));
-  await fs.rename(file, target);
-  return target;
+  const { size } = await fs.stat(file).catch(() => ({ size: 0 }));
+  if (size === 0) return { file: null, error: new Error(`Nothing was written to ${file}`) };
+  let error;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt) await sleep(500);
+    try {
+      const target = await freePath(path.dirname(file), safeName(name));
+      await fs.rename(file, target);
+      return { file: target };
+    } catch (problem) {
+      error = problem;
+    }
+  }
+  return { file, error };
 }
 
 // If the app or the computer went down while recording, the unfinished file is

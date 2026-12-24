@@ -24,7 +24,7 @@ test('never overwrites a tape, and rescues unfinished ones', async (t) => {
   for (const expected of ['Holiday.mp4', 'Holiday (2).mp4']) {
     const file = await newRecordingPath(folder);
     await fs.writeFile(file, 'x');
-    assert.equal(path.basename(await finishRecording(file, 'Holiday')), expected);
+    assert.equal(path.basename((await finishRecording(file, 'Holiday')).file), expected);
   }
   await fs.writeFile(await newRecordingPath(folder), Buffer.alloc(200 * 1024));
   const rescued = await rescueUnfinished(folder);

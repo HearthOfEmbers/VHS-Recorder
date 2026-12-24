@@ -41,6 +41,7 @@ function warning() {
   if (state.badFolder) {
     return ['Tapes can’t be saved in the chosen folder.', 'Choose another folder', window.vhs.chooseFolder];
   }
+  if (state.failed) return ['The last recording could not be saved. Please try again.'];
   if (state.blocked.microphone && Date.now() - quietSince > 3000) {
     return ['Windows is blocking the sound. Turn on “Let desktop apps access your microphone”.', 'Open Windows settings', () => window.vhs.openPrivacy('microphone')];
   }
@@ -59,13 +60,25 @@ function warning() {
   return null;
 }
 
+let offered = '';
+function offerDevices(names) {
+  // Leave the buttons alone unless the list changed, or a slow click gets lost.
+  if (offered === names.join('\n')) return;
+  offered = names.join('\n');
+  $('maybe-choices').replaceChildren(...names.map((name) => {
+    const choice = Object.assign(document.createElement('button'), { type: 'button', className: 'quiet', textContent: name });
+    choice.addEventListener('click', () => change({ videoName: name }));
+    return choice;
+  }));
+}
+
 function savedMessage({ length, reason }) {
   const long = `The video is ${lengthInWords(length)} long.`;
   return {
     ended: `The tape ended, so recording stopped by itself. ${long}`,
     'nothing-played': `Nothing played for a long time, so recording stopped. ${long}`,
-    unplugged: `The USB stick came unplugged, so recording stopped early. ${long}`,
-    full: `The computer ran out of room, so recording stopped early. ${long}`,
+    unplugged: `The USB stick stopped sending the picture, so recording ended early. Check that it is plugged in firmly. ${long}`,
+    full: `There was no more room to save, so recording ended early. ${long}`,
   }[reason] || long;
 }
 
@@ -82,6 +95,8 @@ function render() {
   $('search-text').textContent = text;
   show('search-fix', state.problem === 'busy' && state.blocked.camera);
   show('search-steps', !state.problem);
+  show('maybe', !state.problem && state.maybe.length > 0);
+  offerDevices(state.maybe);
 
   const recording = phase === 'recording';
   $('record-title').textContent = { ready: 'Ready to record', starting: 'Getting ready…', recording: 'Recording' }[phase] || '';

@@ -46,7 +46,7 @@ function screenState() {
     ...recorder.state,
     blocked: blockedByWindows(),
     settings: settings.values,
-    inputs: recorder.found ? recorder.found.options.inputs.map((input) => input.name) : [],
+    inputs: recorder.found?.video ? recorder.found.options.inputs.map((input) => input.name) : [],
   };
 }
 

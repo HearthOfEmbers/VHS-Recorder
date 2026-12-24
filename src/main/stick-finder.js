@@ -2,7 +2,7 @@
 // Looks for the capture stick on Windows and lists the ways to open it.
 
 const { runFfmpeg } = require('./capture');
-const { parseDeviceList, parseVideoOptions, pickAudio, pickVideo } = require('./devices');
+const { parseDeviceList, parseVideoOptions, pickAudio, pickVideo, possibleSticks } = require('./devices');
 const { stickSources } = require('./ffmpeg-args');
 
 class StickFinder {
@@ -25,7 +25,7 @@ class StickFinder {
     const video = pickVideo(devices, settings.videoName);
     if (!video) {
       this.optionsFor.clear();
-      return null;
+      return { video: null, devices, maybe: possibleSticks(devices) };
     }
     const key = video.id || video.name;
     if (!this.optionsFor.has(key)) {

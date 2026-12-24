@@ -60,12 +60,14 @@ class Recorder extends EventEmitter {
       problem: null,
       video: null,
       audio: null,
+      maybe: [],
       hasSound: false,
       blank: true,
       played: false,
       startedAt: null,
       hoursLeft: null,
       badFolder: false,
+      failed: false,
       saved: null,
       rescued: [],
     };
@@ -103,8 +105,8 @@ class Recorder extends EventEmitter {
       }
       if (!mine()) return;
       this.found = found;
-      if (!found) {
-        this.set({ phase: 'searching', problem: null, video: null, audio: null });
+      if (!found.video) {
+        this.set({ phase: 'searching', problem: null, video: null, audio: null, maybe: found.maybe });
         await sleep(this.timings.lookAgainMs);
         continue;
       }
@@ -226,7 +228,7 @@ class Recorder extends EventEmitter {
     const watched = Date.now() - this.openedAt;
     const frames = this.capture.frames - this.framesAtOpen;
     this.measuredRate = watched > 3000 ? (frames * 1000) / watched : null;
-    this.set({ phase: 'starting', problem: null, badFolder: false, played: false, saved: null, rescued: [] });
+    this.set({ phase: 'starting', problem: null, badFolder: false, failed: false, played: false, saved: null, rescued: [] });
     await this.closeCapture(3000);
 
     let file;
@@ -268,13 +270,14 @@ class Recorder extends EventEmitter {
     const length = Date.now() - this.state.startedAt;
     this.set({ phase: 'saving' });
     await this.closeCapture(60000);
-    let file = this.file;
-    try {
-      file = await finishRecording(this.file, this.name);
-    } catch (error) {
-      // Still saved, only under its temporary name.
-      this.lastLog.push(String(error));
+    const { file, error } = await finishRecording(this.file, this.name);
+    if (error) this.lastLog.push(String(error));
+    if (!file) {
+      this.set({ failed: true });
+      this.watch();
+      return;
     }
+    if (reason === 'unplugged' && this.lastLog.some((line) => /no space left|file too large/i.test(line))) reason = 'full';
     this.name = '';
     this.set({ phase: 'saved', startedAt: null, saved: { file, length, reason } });
   }

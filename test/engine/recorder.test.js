@@ -110,7 +110,7 @@ test('a recording cut off by a crash can still be played next time', async (t) =
   recorder.capture.process.kill('SIGKILL');
   await recorder.capture.finished;
 
-  const next = new Recorder({ ffmpeg: FFMPEG, find: async () => null, decodePicture, settings: { saveFolder: folder } });
+  const next = new Recorder({ ffmpeg: FFMPEG, find: async () => ({ video: null, maybe: [] }), decodePicture, settings: { saveFolder: folder } });
   await next.begin();
   await next.close();
   const [rescued] = next.state.rescued;
@@ -130,6 +130,17 @@ test('records without sound when the stick has none', async (t) => {
   const film = inspect(saved.file);
   assert.equal(film.audio, '');
   assert.ok(film.frames > 30);
+});
+
+test('says so when nothing was saved', async (t) => {
+  const { folder, phase, recorder } = await setUp(t, {});
+  await phase('ready');
+  recorder.startRecording();
+  await phase('recording');
+  for (const name of await fs.readdir(folder)) await fs.truncate(path.join(folder, name)).then(() => fs.unlink(path.join(folder, name)));
+  recorder.stopRecording();
+  assert.equal((await phase('ready')).failed, true);
+  assert.equal(recorder.state.saved, null);
 });
 
 test('explains a folder that can’t be written to', async (t) => {
