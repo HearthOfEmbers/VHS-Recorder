@@ -1,6 +1,7 @@
 'use strict';
-// Runs the installed Windows app against a real Windows camera device. Needs
-// VHS_INSTALLED_APP to point at the installed program, and a virtual camera.
+// Runs the installed Windows app against devices that Windows itself lists.
+// VHS_INSTALLED_APP is the installed program, and VHS_CAMERA and VHS_SOUND are
+// the names of the devices to record from.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -9,10 +10,10 @@ const { test } = require('node:test');
 const { openApp } = require('../support/app');
 const { inspect } = require('../support/video');
 
-test('the installed app records from a Windows camera device', async (t) => {
+test('the installed app records from Windows devices', async (t) => {
   const { app, folder, page, problems } = await openApp(t, {
     executablePath: process.env.VHS_INSTALLED_APP,
-    settings: { videoName: process.env.VHS_CAMERA || 'OBS Virtual Camera', audioName: process.env.VHS_SOUND || null },
+    settings: { videoName: process.env.VHS_CAMERA, audioName: process.env.VHS_SOUND || null },
   });
 
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -21,7 +22,7 @@ test('the installed app records from a Windows camera device', async (t) => {
   await page.getByRole('button', { name: 'Done' }).click();
   const desktop = await app.evaluate(({ app: electron }) => electron.getPath('desktop'));
   const report = () => fs.readFile(path.join(desktop, 'VHS Recorder report.txt'), 'utf8');
-  assert.match(await report(), /OBS Virtual Camera/);
+  assert.ok((await report()).includes(process.env.VHS_CAMERA));
 
   await page.getByRole('heading', { name: 'Ready to record' }).waitFor({ timeout: 60000 }).catch(async (error) => {
     // Show what the app saw, since nobody can look at the screen.
