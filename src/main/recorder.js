@@ -166,11 +166,13 @@ class Recorder extends EventEmitter {
     this.latest = null;
     this.soundTotal = 0;
     this.soundChunks = 0;
-    this.openedAt = Date.now();
-    this.framesAtOpen = capture.frames;
+    this.steady = null;
+    const openedAt = Date.now();
     this.watcher = new TapeWatcher(this.timings);
     capture.on('frame', (jpeg) => {
       this.latest = jpeg;
+      // The first pictures come in a burst, so only count speed after those.
+      if (!this.steady && Date.now() - openedAt > 1000) this.steady = { at: Date.now(), frames: capture.frames };
       this.emit('frame', jpeg);
     });
     capture.on('sound', (samples) => {
@@ -223,13 +225,17 @@ class Recorder extends EventEmitter {
     return bytes === null ? null : Math.max(0, bytes - LOW_SPACE) / BYTES_PER_HOUR;
   }
 
+  // Pictures a second, or null if the preview hasn't run long enough to tell.
+  measureRate() {
+    const watched = this.steady ? Date.now() - this.steady.at : 0;
+    return watched > 2500 ? ((this.capture.frames - this.steady.frames) * 1000) / watched : null;
+  }
+
   async startRecording() {
     if (this.state.phase !== 'ready' || !this.capture) return;
     const turn = ++this.turn;
     const mine = () => turn === this.turn;
-    const watched = Date.now() - this.openedAt;
-    const frames = this.capture.frames - this.framesAtOpen;
-    this.measuredRate = watched > 3000 ? (frames * 1000) / watched : null;
+    this.measuredRate = this.measureRate();
     this.set({ phase: 'starting', problem: null, badFolder: false, failed: false, played: false, saved: null, rescued: [] });
     await this.closeCapture(3000);
 

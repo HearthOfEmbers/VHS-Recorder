@@ -17,7 +17,7 @@ const speaker = {
     }
     const now = this.context.currentTime;
     // Stay a little behind so small hiccups can't be heard, but not far behind.
-    if (this.playAt < now || this.playAt > now + 0.6) this.playAt = now + 0.15;
+    if (this.playAt < now || this.playAt > now + 1) this.playAt = now + 0.15;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.connect(this.context.destination);

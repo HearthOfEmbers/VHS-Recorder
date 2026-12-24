@@ -34,13 +34,17 @@ function stickSources({ video, audio, options, settings }) {
   const rate = format ? ['-framerate', String(pickFrameRate(format, settings.standard))] : [];
   const tangled = Boolean(audio) && vendorOf(video) === MACROSILICON;
 
+  // Ask for sound in small pieces, or it reaches the app half a second at a time.
+  const pieces = audio ? ['-audio_buffer_size', '50'] : [];
+  const sound = (hertz, channels) => ['-sample_rate', hertz, '-channels', channels, '-sample_size', '16'];
+
   const sources = [];
   const add = (args, details) => sources.push({ args, hasSound: Boolean(audio), untangle: false, ...details });
   if (tangled) {
-    const sound = ['-sample_rate', '96000', '-channels', '1', '-sample_size', '16'];
-    add([...buffer, ...cable, ...size, ...rate, ...sound, '-i', both], { untangle: true });
+    add([...buffer, ...cable, ...size, ...rate, ...pieces, ...sound('96000', '1'), '-i', both], { untangle: true });
   }
-  add([...buffer, ...cable, ...size, ...rate, '-i', both]);
+  if (audio) add([...buffer, ...cable, ...size, ...rate, ...pieces, ...sound('48000', '2'), '-i', both]);
+  add([...buffer, ...cable, ...size, ...rate, ...pieces, '-i', both]);
   add([...buffer, ...cable, ...size, '-i', both]);
   add([...buffer, '-i', both]);
   if (audio) add([...buffer, ...cable, ...size, '-i', `video=${name(video)}`], { hasSound: false });
@@ -80,7 +84,13 @@ function captureArgs({ source, standard, frameRate, recordTo }) {
       '-movflags', '+hybrid_fragmented', '-f', 'mp4', recordTo,
     );
   }
-  args.push('-map', '[lookout]', '-fps_mode', 'passthrough', '-c:v', 'mjpeg', '-q:v', '4', '-f', 'image2pipe', '-flush_packets', '1', 'pipe:1');
+  args.push(
+    '-map', '[lookout]', '-c:v', 'mjpeg', '-q:v', '4',
+    // Pass on every picture as it comes. Without the fine clock, pictures that
+    // arrive faster than the stick promised are refused.
+    '-fps_mode', 'passthrough', '-enc_time_base', '1:90000',
+    '-f', 'image2pipe', '-flush_packets', '1', 'pipe:1',
+  );
   if (source.hasSound) args.push('-map', '[listen]', '-c:a', 'pcm_s16le', '-f', 's16le', '-flush_packets', '1', 'pipe:3');
   return args;
 }

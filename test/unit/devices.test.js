@@ -89,7 +89,7 @@ test('opens the stick by its exact id and falls back to simpler ways', () => {
   const sources = stickSources({ video, audio, options: parseVideoOptions(STICK_OPTIONS), settings });
   const [first] = sources;
   assert.equal(first.untangle, true);
-  assert.ok(first.args.join(' ').includes('-vcodec mjpeg -video_size 720x480 -framerate 25 -sample_rate 96000 -channels 1'));
+  assert.ok(first.args.join(' ').includes('-vcodec mjpeg -video_size 720x480 -framerate 25 -audio_buffer_size 50 -sample_rate 96000 -channels 1'));
   assert.equal(first.args.at(-1), `video=${video.id}:audio=${audio.id}`);
   assert.ok(sources.slice(1).every((source) => !source.untangle));
   assert.equal(sources.at(-1).hasSound, false);

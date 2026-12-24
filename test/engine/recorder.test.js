@@ -132,6 +132,20 @@ test('records without sound when the stick has none', async (t) => {
   assert.ok(film.frames > 30);
 });
 
+test('copes with a stick that promises 25 pictures a second but sends 30', async (t) => {
+  const scene = "testsrc2=s=720x480:r=25,settb=1/90000,setpts='N*3003+if(mod(N,7),0,1400)'";
+  const { phase, recorder } = await setUp(t, { scene });
+  await phase('ready');
+  await sleep(4000);
+  recorder.startRecording();
+  await phase('recording');
+  assert.ok(Math.abs(recorder.measuredRate - 30) < 1.5, `${recorder.measuredRate} a second`);
+  await sleep(3000);
+  recorder.stopRecording();
+  const { saved } = await phase('saved');
+  assert.match(inspect(saved.file).video, /29\.97 fps/);
+});
+
 test('says so when nothing was saved', async (t) => {
   const { folder, phase, recorder } = await setUp(t, {});
   await phase('ready');
