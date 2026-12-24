@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:">
+  <title>VHS Recorder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="searching">
+  <main>
+    <section class="tv" aria-label="Picture from the VCR">
+      <canvas id="picture" width="640" height="480"></canvas>
+      <svg class="wiring" viewBox="0 0 640 400" role="img" aria-label="The VCR’s yellow, white and red cables go into the USB stick, and the stick goes into the computer">
+        <g class="box">
+          <rect x="20" y="210" width="220" height="90" rx="6"/>
+          <rect x="44" y="230" width="112" height="22" rx="3"/>
+          <rect x="400" y="70" width="200" height="130" rx="8"/>
+          <path d="M376 200h248l-14 22H390z"/>
+        </g>
+        <g class="cable">
+          <path stroke="#f0bb3f" d="M176 276C176 372 250 372 296 348"/>
+          <path stroke="#ffffff" d="M196 276C196 356 256 358 296 340"/>
+          <path stroke="#d8434a" d="M216 276C216 340 262 344 296 332"/>
+        </g>
+        <circle cx="176" cy="276" r="8" fill="#f0bb3f"/><circle cx="196" cy="276" r="8" fill="#fff"/><circle cx="216" cy="276" r="8" fill="#d8434a"/>
+        <rect class="stick" x="294" y="322" width="92" height="36" rx="6"/>
+        <path class="usb" d="M386 332h22v16h-22z"/>
+        <path class="arrow" d="M430 340h62v-96M478 260l14-18 14 18"/>
+        <text x="130" y="196">VCR</text>
+        <text x="340" y="384">USB stick</text>
+        <text x="500" y="142">This computer</text>
+      </svg>
+      <p id="tv-note" class="tv-note"></p>
+      <div class="sound">
+        <span aria-hidden="true">Sound</span>
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <button id="listen" type="button"></button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <button id="open-settings" class="quiet settings-button" type="button">Settings</button>
+
+      <div class="step" data-for="searching">
+        <h1 id="search-title">Plug in the USB stick</h1>
+        <p id="search-text"></p>
+        <ol id="search-steps">
+          <li>Connect the yellow, white and red cables to the sockets marked <b>OUT</b> on the VCR, matching the colours.</li>
+          <li>Push the USB end into this computer.</li>
+        </ol>
+        <button id="search-fix" class="big plain" type="button" hidden>Open Windows settings</button>
+      </div>
+
+      <div class="step" data-for="ready starting recording">
+        <h1 id="record-title">Ready to record</h1>
+        <label class="tape">
+          <span>What’s on this tape?</span>
+          <input id="name" type="text" maxlength="100" placeholder="For example: Christmas 1994" autocomplete="off" spellcheck="false">
+        </label>
+
+        <ol id="steps">
+          <li>Rewind the tape to the beginning.</li>
+          <li>Click <b>Start recording</b>.</li>
+          <li>Press <b>Play</b> on the VCR.</li>
+        </ol>
+
+        <div id="progress" hidden>
+          <p id="clock" class="clock" role="timer">0:00:00</p>
+          <p id="progress-text"></p>
+        </div>
+
+        <div id="warning" class="warning" hidden>
+          <p id="warning-text"></p>
+          <button id="warning-fix" class="quiet" type="button" hidden></button>
+        </div>
+
+        <div class="bottom">
+          <label id="stop-choice" class="check">
+            <input id="stop-at-end" type="checkbox">
+            <span>Stop by itself when the tape ends</span>
+          </label>
+          <button id="start" class="big record" type="button">Start recording</button>
+          <button id="stop" class="big stop" type="button" hidden>Stop and save</button>
+          <div id="confirm" class="confirm" hidden>
+            <p>Stop recording this tape?</p>
+            <button id="confirm-stop" class="big stop" type="button">Yes, stop and save</button>
+            <button id="confirm-keep" class="big plain" type="button">Keep recording</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" data-for="saving">
+        <h1>Saving the tape…</h1>
+        <p>This only takes a moment.</p>
+      </div>
+
+      <div class="step" data-for="saved">
+        <h1 id="saved-title">Saved</h1>
+        <p id="saved-name" class="saved-name"></p>
+        <p id="saved-text"></p>
+        <div class="bottom">
+          <button id="again" class="big record-again" type="button">Record another tape</button>
+          <button id="watch-saved" class="big plain" type="button">Watch it</button>
+          <button id="show-saved" class="big plain" type="button">Show the file</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Settings</h2>
+
+      <div class="setting">
+        <span>Tapes are saved in</span>
+        <p id="folder" class="folder"></p>
+        <button id="choose-folder" class="quiet" type="button">Change folder</button>
+        <button id="open-folder" class="quiet" type="button">Open folder</button>
+      </div>
+
+      <label class="setting">
+        <span>Picture comes from</span>
+        <select id="video-name"></select>
+      </label>
+
+      <label class="setting">
+        <span>Sound comes from</span>
+        <select id="audio-name"></select>
+      </label>
+
+      <label class="setting" id="cable-setting">
+        <span>Picture cable</span>
+        <select id="cable">
+          <option value="composite">Yellow plug</option>
+          <option value="svideo">Black S-Video plug</option>
+        </select>
+      </label>
+
+      <label class="setting">
+        <span>Tapes were made in</span>
+        <select id="standard">
+          <option value="ntsc">Canada, USA or Japan (NTSC)</option>
+          <option value="pal">Europe, Australia or most of Asia (PAL)</option>
+        </select>
+      </label>
+
+      <div class="setting">
+        <span>Something not working?</span>
+        <button id="report" class="quiet" type="button">Save a problem report to the desktop</button>
+        <p id="report-done" role="status"></p>
+      </div>
+
+      <button class="big plain" value="close">Done</button>
+    </form>
+  </dialog>
+
+  <script src="speaker.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

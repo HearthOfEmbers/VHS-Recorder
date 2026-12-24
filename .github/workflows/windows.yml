@@ -1,0 +1,59 @@
+name: Windows app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ffmpeg
+      - run: npm test
+      - run: npm run test:engine
+      - run: npm run test:app
+
+      - name: Build the installer
+        run: npm run dist
+
+      - name: Install the app the way a person would
+        shell: pwsh
+        run: |
+          Start-Process -Wait "dist\VHS-Recorder-Setup.exe" -ArgumentList "/S"
+          $app = "$env:LOCALAPPDATA\Programs\vhs-recorder\VHS Recorder.exe"
+          if (-not (Test-Path $app)) { throw "The app was not installed at $app" }
+          "VHS_INSTALLED_APP=$app" >> $env:GITHUB_ENV
+
+      # OBS comes with a virtual camera, which Windows programs see in the same
+      # way as a capture stick.
+      - name: Add a virtual camera
+        shell: pwsh
+        run: |
+          choco install obs-studio -y --no-progress
+          $module = "$env:ProgramFiles\obs-studio\data\obs-plugins\win-dshow\obs-virtualcam-module64.dll"
+          Start-Process -Wait regsvr32 -ArgumentList "/s", "`"$module`""
+
+      - name: Record from the virtual camera with the installed app
+        run: npm run test:installed
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: VHS-Recorder-Setup
+          path: dist/VHS-Recorder-Setup.exe
+          if-no-files-found: error
