@@ -4,7 +4,7 @@ A simple Windows app that turns VHS tapes into video files, using a VCR and an
 RCA to USB capture stick. Each tape becomes one MP4 file in the **VHS Tapes**
 folder inside **Videos**.
 
-![The app while recording a tape](docs/recording.png)
+![The app while recording a tape](docs/recording.jpg)
 
 ## Using it
 

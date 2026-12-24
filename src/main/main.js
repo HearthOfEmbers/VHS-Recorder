@@ -94,10 +94,11 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
       autoplayPolicy: 'no-user-gesture-required',
-      spellcheck: false,
     },
   });
   window.removeMenu();
+  // Otherwise Chromium downloads a dictionary from Google.
+  window.webContents.session.setSpellCheckerEnabled(false);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -142,6 +143,8 @@ async function saveReport() {
     JSON.stringify(details, null, 2),
     '=== Devices',
     await finder.report(),
+    '=== Ways of opening the stick that failed',
+    ...recorder.refusals,
     '=== Last recording program output',
     ...log,
   ].join('\n').replaceAll(JSON.stringify(home).slice(1, -1), '~').replaceAll(home, '~');

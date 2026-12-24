@@ -54,6 +54,7 @@ class Recorder extends EventEmitter {
     this.capture = null;
     this.workingSource = {};
     this.lastLog = [];
+    this.refusals = [];
     this.name = '';
     this.state = {
       phase: 'searching',
@@ -140,6 +141,7 @@ class Recorder extends EventEmitter {
     const order = found.sources.map((_, i) => i);
     if (known > 0 && known < order.length) order.unshift(...order.splice(known, 1));
 
+    this.refusals = [];
     for (const index of order) {
       const source = found.sources[index];
       const frameRate = outputFrameRate(this.measuredRate, this.settings.standard);
@@ -154,7 +156,7 @@ class Recorder extends EventEmitter {
         this.use(capture);
         return capture;
       }
-      this.lastLog = [...args, ...capture.log];
+      this.refusals.push([`Tried: ${args.join(' ')}`, ...capture.log.slice(-15)].join('\n'));
     }
     return null;
   }

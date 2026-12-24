@@ -24,12 +24,12 @@ test('the installed app records from Windows devices', async (t) => {
   const report = () => fs.readFile(path.join(desktop, 'VHS Recorder report.txt'), 'utf8');
   assert.ok((await report()).includes(process.env.VHS_CAMERA));
 
-  await page.getByRole('heading', { name: 'Ready to record' }).waitFor({ timeout: 60000 }).catch(async (error) => {
-    // Show what the app saw, since nobody can look at the screen.
-    await page.evaluate(() => window.vhs.report());
-    console.log(await page.locator('body').innerText(), await report());
-    throw error;
-  });
+  const ready = page.getByRole('heading', { name: 'Ready to record' }).waitFor({ timeout: 60000 });
+  await ready.catch(() => {});
+  // Show what the app saw, since nobody can look at the screen.
+  await page.evaluate(() => window.vhs.report());
+  console.log(await report());
+  await ready;
   await page.getByLabel('What’s on this tape?').fill('Windows test');
   await page.getByRole('button', { name: 'Start recording' }).click();
   await page.getByText('0:00:08').waitFor({ timeout: 60000 });
