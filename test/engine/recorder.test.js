@@ -137,7 +137,7 @@ test('says so when nothing was saved', async (t) => {
   await phase('ready');
   recorder.startRecording();
   await phase('recording');
-  for (const name of await fs.readdir(folder)) await fs.truncate(path.join(folder, name)).then(() => fs.unlink(path.join(folder, name)));
+  recorder.file = path.join(folder, 'nothing here.recording.mp4');
   recorder.stopRecording();
   assert.equal((await phase('ready')).failed, true);
   assert.equal(recorder.state.saved, null);

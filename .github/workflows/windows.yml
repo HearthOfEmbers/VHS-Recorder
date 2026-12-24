@@ -51,15 +51,35 @@ jobs:
           "VHS_INSTALLED_APP=$app" >> $env:GITHUB_ENV
 
       # OBS comes with a virtual camera, which Windows programs see in the same
-      # way as a capture stick.
+      # way as a capture stick. A small script plays a moving picture into it.
       - name: Add a virtual camera
         shell: pwsh
         run: |
           choco install obs-studio -y --no-progress
           $module = "$env:ProgramFiles\obs-studio\data\obs-plugins\win-dshow\obs-virtualcam-module64.dll"
           Start-Process -Wait regsvr32 -ArgumentList "/s", "`"$module`""
-          & "vendor\win32-x64\ffmpeg.exe" -hide_banner -list_devices true -f dshow -i dummy
-          & "vendor\win32-x64\ffmpeg.exe" -hide_banner -list_options true -f dshow -i "video=OBS Virtual Camera"
+          pip install --quiet pyvirtualcam==0.15.0 numpy
+          Start-Process python -ArgumentList "test\support\virtual-camera.py" -RedirectStandardOutput camera.log -RedirectStandardError camera-errors.log
+          Start-Sleep 5
+          Get-Content camera.log, camera-errors.log
+
+      - name: Add a virtual sound device
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          Start-Service audiosrv
+          choco install vb-cable -y --no-progress
+
+      - name: List what Windows sees
+        shell: pwsh
+        run: |
+          $ffmpeg = "vendor\win32-x64\ffmpeg.exe"
+          & $ffmpeg -hide_banner -list_devices true -f dshow -i dummy 2>&1 | Tee-Object devices.log
+          & $ffmpeg -hide_banner -list_options true -f dshow -i "video=OBS Virtual Camera"
+          if (Select-String -Path devices.log -Pattern "CABLE Output" -Quiet) {
+            "VHS_SOUND=CABLE Output (VB-Audio Virtual Cable)" >> $env:GITHUB_ENV
+          }
           exit 0
 
       - name: Record from the virtual camera with the installed app
